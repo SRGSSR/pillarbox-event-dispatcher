@@ -27,14 +27,16 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@183a1442edf41672e66566b7fc560e297a290896 # v2
 
-      - name: Pull the selected version of the image
-        run: |
-          docker pull ${{ env.ECR_REGISTRY }}/pillarbox-event-dispatcher:${{ github.event.inputs.version }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # Retags in the registry without pulling: the image is arm64 only, which
+      # this amd64 runner cannot pull.
       - name: Tag the image as stable
         run: |
-          docker tag ${{ env.ECR_REGISTRY }}/pillarbox-event-dispatcher:${{ github.event.inputs.version }} ${{ env.ECR_REGISTRY }}/pillarbox-event-dispatcher:stable
-          docker push ${{ env.ECR_REGISTRY }}/pillarbox-event-dispatcher:stable
+          docker buildx imagetools create \
+            --tag ${{ env.ECR_REGISTRY }}/pillarbox-event-dispatcher:stable \
+            ${{ env.ECR_REGISTRY }}/pillarbox-event-dispatcher:${{ github.event.inputs.version }}
 
       - name: ECS deployment
         run: >

@@ -60,7 +60,8 @@ jobs:
           fi
 
   publish:
-    runs-on: ubuntu-latest
+    # Native ARM64 runner: the ECS tasks run on Graviton
+    runs-on: ubuntu-24.04-arm
     needs: release
     if: needs.release.outputs.version != ''  # Skip deploy if no version is set
     permissions:
@@ -85,6 +86,7 @@ jobs:
       - name: Build and Push Image
         uses: docker/build-push-action@d08e5c354a6adb9ed34480a06d141179aa583294 # v7
         with:
+          platforms: linux/arm64
           push: true
           tags: |
             ${{ env.ECR_REGISTRY }}/pillarbox-event-dispatcher:${{ needs.release.outputs.version }}
